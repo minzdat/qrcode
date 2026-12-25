@@ -14,7 +14,6 @@
       --border: #e2e8f0;
       --accent: #0f766e;
       --accent-hover: #115e59;
-      --ok: #15803d;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -30,21 +29,21 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+      padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
     }
     .card {
       width: 100%;
       max-width: 420px;
       height: 100%;
-      max-height: 820px;
+      max-height: 760px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 12px 14px;
+      padding: 14px;
       box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
       display: grid;
-      grid-template-rows: auto minmax(0, 1fr) auto auto auto;
-      gap: 10px;
+      grid-template-rows: auto minmax(0, 1fr) auto auto;
+      gap: 12px;
     }
     .header {
       display: flex;
@@ -77,12 +76,12 @@
       min-height: 0;
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 10px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 8px;
       background: var(--surface);
     }
     .qr-panel img {
@@ -105,7 +104,7 @@
     .meta {
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 2px 10px;
+      padding: 2px 12px;
       background: #fcfdff;
     }
     .row {
@@ -113,7 +112,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      padding: 6px 0;
+      padding: 8px 0;
       font-size: 13px;
       border-bottom: 1px solid var(--border);
     }
@@ -126,6 +125,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .row.copyable { cursor: pointer; }
     .actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -136,7 +136,7 @@
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      padding: 9px 10px;
+      padding: 11px 10px;
       border-radius: 11px;
       font-size: 13px;
       font-weight: 600;
@@ -153,12 +153,6 @@
       color: #fff;
     }
     .primary:hover { background: var(--accent-hover); }
-    .quick-bar {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-      align-items: center;
-    }
     .status {
       position: fixed;
       left: 50%;
@@ -180,7 +174,7 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Sheet chọn app gọn, không làm phình trang */
+    /* Bottom sheet chọn app */
     .backdrop {
       position: fixed;
       inset: 0;
@@ -213,7 +207,7 @@
       gap: 8px;
     }
     .sheet-note {
-      margin-top: 8px;
+      margin-top: 10px;
       font-size: 11px;
       color: var(--muted);
       text-align: center;
@@ -238,19 +232,16 @@
 
       <section class="meta">
         <div class="row"><span>Ngân hàng</span><strong id="bankText"></strong></div>
-        <div class="row"><span>Số tài khoản</span><strong id="accountText"></strong></div>
+        <div class="row copyable" id="accountRow" title="Chạm để sao chép STK">
+          <span>Số tài khoản</span>
+          <strong id="accountText"></strong>
+        </div>
         <div class="row"><span>Chủ tài khoản</span><strong id="nameText"></strong></div>
-        <div class="row"><span>Nội dung</span><strong id="infoText"></strong></div>
       </section>
 
       <section class="actions">
-        <button class="primary" id="copyAccountBtn" type="button">Sao chép số tài khoản</button>
-        <button id="copyInfoBtn" type="button">Sao chép nội dung</button>
+        <button class="primary" id="openPayBtn" type="button">Mở app chuyển tiền</button>
         <a class="btn" id="downloadBtn" download="vietqr.png">Lưu QR</a>
-      </section>
-
-      <section class="quick-bar">
-        <a class="btn" id="openPayBtn" rel="noopener">Mở app chuyển tiền</a>
         <button id="openSheetBtn" type="button">Chọn app</button>
       </section>
     </main>
@@ -259,23 +250,23 @@
   <div class="backdrop" id="sheetBackdrop" aria-hidden="true">
     <div class="sheet" role="dialog" aria-label="Chọn ứng dụng thanh toán">
       <div class="sheet-head">
-        <span>Mở nhanh ứng dụng</span>
+        <span>Chọn ứng dụng chuyển tiền</span>
         <button id="closeSheetBtn" type="button" style="padding:5px 10px;font-size:12px;">Đóng</button>
       </div>
       <div class="sheet-grid" id="appLinks"></div>
-      <div class="sheet-note">Hỗ trợ tùy phiên bản app; nếu không tự mở, hãy dùng QR.</div>
+      <div class="sheet-note">Hỗ trợ tùy phiên bản app; nếu không tự mở, hãy dùng Lưu QR.</div>
     </div>
   </div>
 
   <div class="status" id="toast"></div>
 
   <script>
+    // SỬA 3 DÒNG THÔNG TIN TÀI KHOẢN CỦA BẠN Ở ĐÂY
     const CONFIG = {
-      bankId: "ACB",
-      accountNo: "22040631",
-      accountName: "TRUONG MINH DAT",
-      defaultInfo: "",
-      template: "compact"
+      bankId: "MB",                 // Mã viết tắt: VCB, MB, TCB, BIDV, ICB, ACB, TPB, VPB...
+      accountNo: "0123456789",      // Số tài khoản
+      accountName: "NGUYEN VAN A",  // Tên chủ tài khoản (IN HOA, không dấu)
+      template: "compact"           // compact | compact2 | qr_only | print
     };
 
     const APPS = [
@@ -294,31 +285,23 @@
     const bankId = (params.get("bank") || CONFIG.bankId).trim().toUpperCase();
     const accountNo = (params.get("acc") || CONFIG.accountNo).trim();
     const accountName = (params.get("name") || CONFIG.accountName).trim().toUpperCase();
-    const addInfo = (params.get("info") || CONFIG.defaultInfo).trim();
     const pointCode = (params.get("p") || "NFC").trim();
 
     const qrUrl = new URL(
       `https://img.vietqr.io/image/${encodeURIComponent(bankId)}-${encodeURIComponent(accountNo)}-${encodeURIComponent(CONFIG.template)}.png`
     );
     if (accountName) qrUrl.searchParams.set("accountName", accountName);
-    if (addInfo) qrUrl.searchParams.set("addInfo", addInfo);
 
     document.getElementById("pointBadge").textContent = pointCode;
     document.getElementById("bankText").textContent = bankId;
     document.getElementById("accountText").textContent = accountNo;
     document.getElementById("nameText").textContent = accountName;
-    document.getElementById("infoText").textContent = addInfo || "Tùy chọn";
 
     const qrImg = document.getElementById("qrImg");
     qrImg.src = qrUrl.toString();
 
     const downloadBtn = document.getElementById("downloadBtn");
     downloadBtn.href = qrUrl.toString();
-
-    const genericPayUrl = new URL("https://dl.vietqr.io/pay");
-    genericPayUrl.searchParams.set("ba", `${accountNo}@${bankId}`);
-    if (addInfo) genericPayUrl.searchParams.set("tn", addInfo);
-    document.getElementById("openPayBtn").href = genericPayUrl.toString();
 
     const toast = document.getElementById("toast");
     let toastTimer;
@@ -329,17 +312,14 @@
       toastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
     }
 
-    async function copyValue(val, label) {
+    document.getElementById("accountRow").addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(val);
-        showToast(`Đã sao chép ${label}`);
+        await navigator.clipboard.writeText(accountNo);
+        showToast("Đã sao chép STK");
       } catch {
-        showToast(`Giữ tay để sao chép ${label}`);
+        showToast("Giữ tay vào STK để sao chép");
       }
-    }
-
-    document.getElementById("copyAccountBtn").addEventListener("click", () => copyValue(accountNo, "STK"));
-    document.getElementById("copyInfoBtn").addEventListener("click", () => copyValue(addInfo || accountNo, "nội dung"));
+    });
 
     const appLinksContainer = document.getElementById("appLinks");
     APPS.forEach((app) => {
@@ -350,20 +330,22 @@
       const url = new URL("https://dl.vietqr.io/pay");
       url.searchParams.set("app", app.id);
       url.searchParams.set("ba", `${accountNo}@${bankId}`);
-      if (addInfo) url.searchParams.set("tn", addInfo);
       a.href = url.toString();
       appLinksContainer.appendChild(a);
     });
 
     const sheetBackdrop = document.getElementById("sheetBackdrop");
-    document.getElementById("openSheetBtn").addEventListener("click", () => {
+    function openSheet() {
       sheetBackdrop.classList.add("open");
       sheetBackdrop.setAttribute("aria-hidden", "false");
-    });
+    }
     function closeSheet() {
       sheetBackdrop.classList.remove("open");
       sheetBackdrop.setAttribute("aria-hidden", "true");
     }
+
+    document.getElementById("openPayBtn").addEventListener("click", openSheet);
+    document.getElementById("openSheetBtn").addEventListener("click", openSheet);
     document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
     sheetBackdrop.addEventListener("click", (e) => {
       if (e.target === sheetBackdrop) closeSheet();
