@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Thanh toán VietQR</title>
+  <title>Thanh toán MoMo & VietQR</title>
   <style>
     :root {
       --bg: #f4f7fb;
@@ -12,8 +12,8 @@
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
-      --accent: #0f766e;
-      --accent-hover: #115e59;
+      --momo: #a50064;
+      --momo-hover: #83004f;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -148,11 +148,11 @@
     button:hover, a.btn:hover { background: var(--surface-soft); }
     .primary {
       grid-column: 1 / -1;
-      background: var(--accent);
-      border-color: var(--accent);
+      background: var(--momo);
+      border-color: var(--momo);
       color: #fff;
     }
-    .primary:hover { background: var(--accent-hover); }
+    .primary:hover { background: var(--momo-hover); }
     .status {
       position: fixed;
       left: 50%;
@@ -174,7 +174,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Bottom sheet chọn app */
     .backdrop {
       position: fixed;
       inset: 0;
@@ -201,9 +200,9 @@
       font-size: 14px;
       font-weight: 700;
     }
-    .sheet-grid {
+    .sheet-list {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: 1fr;
       gap: 8px;
     }
     .sheet-note {
@@ -219,14 +218,14 @@
     <main class="card">
       <header class="header">
         <div>
-          <h1 class="title">Thanh toán chuyển khoản</h1>
-          <p class="subtitle">Tự nhập số tiền trên app của bạn</p>
+          <h1 class="title">Thanh toán MoMo</h1>
+          <p class="subtitle">Tự nhập số tiền trên ứng dụng</p>
         </div>
         <span class="badge" id="pointBadge">NFC</span>
       </header>
 
       <section class="qr-panel">
-        <img id="qrImg" alt="Mã VietQR" />
+        <img id="qrImg" alt="Mã QR thanh toán" />
         <div class="qr-caption">Quét mã hoặc lưu QR để quét trong thư viện</div>
       </section>
 
@@ -240,7 +239,7 @@
       </section>
 
       <section class="actions">
-        <button class="primary" id="openPayBtn" type="button">Mở app chuyển tiền</button>
+        <a class="btn primary" id="openMomoBtn" rel="noopener">Mở app chuyển tiền</a>
         <a class="btn" id="downloadBtn" download="vietqr.png">Lưu QR</a>
         <button id="openSheetBtn" type="button">Chọn app</button>
       </section>
@@ -250,43 +249,35 @@
   <div class="backdrop" id="sheetBackdrop" aria-hidden="true">
     <div class="sheet" role="dialog" aria-label="Chọn ứng dụng thanh toán">
       <div class="sheet-head">
-        <span>Chọn ứng dụng chuyển tiền</span>
+        <span>Tùy chọn mở MoMo</span>
         <button id="closeSheetBtn" type="button" style="padding:5px 10px;font-size:12px;">Đóng</button>
       </div>
-      <div class="sheet-grid" id="appLinks"></div>
-      <div class="sheet-note">Hỗ trợ tùy phiên bản app; nếu không tự mở, hãy dùng Lưu QR.</div>
+      <div class="sheet-list" id="appLinks"></div>
+      <div class="sheet-note">Nếu nút chính chưa nhảy thẳng vào màn chuyển tiền, hãy thử link dự phòng hoặc Lưu QR.</div>
     </div>
   </div>
 
   <div class="status" id="toast"></div>
 
   <script>
-    // SỬA 3 DÒNG THÔNG TIN TÀI KHOẢN CỦA BẠN Ở ĐÂY
+    // 1. Điền link nhận tiền MoMo của bạn (lấy từ app MoMo -> Nhận tiền / Chia sẻ link)
+    //    Nếu để trống, nút chính sẽ rơi về dl.vietqr.io/pay?app=momo
     const CONFIG = {
-      bankId: "MB",                 // Mã viết tắt: VCB, MB, TCB, BIDV, ICB, ACB, TPB, VPB...
-      accountNo: "0123456789",      // Số tài khoản
-      accountName: "NGUYEN VAN A",  // Tên chủ tài khoản (IN HOA, không dấu)
-      template: "compact"           // compact | compact2 | qr_only | print
+      momoReceiveUrl: "",           // VD: "https://me.momo.vn/09xxxxxxxx"
+      bankId: "MB",                 // Mã ngân hàng cho QR dự phòng: MB, VCB, TCB...
+      accountNo: "0123456789",      // STK hoặc SĐT nhận tiền
+      accountName: "NGUYEN VAN A",  // IN HOA, không dấu
+      template: "compact"
     };
 
-    const APPS = [
-      { id: "momo", name: "MoMo" },
-      { id: "zalopay", name: "ZaloPay" },
-      { id: "vcb", name: "VCB" },
-      { id: "mb", name: "MB Bank" },
-      { id: "tcb", name: "TCB" },
-      { id: "bidv", name: "BIDV" },
-      { id: "icb", name: "VietinBank" },
-      { id: "acb", name: "ACB" },
-      { id: "tpb", name: "TPBank" }
-    ];
-
     const params = new URLSearchParams(location.search);
+    const momoReceiveUrl = (params.get("momo") || CONFIG.momoReceiveUrl).trim();
     const bankId = (params.get("bank") || CONFIG.bankId).trim().toUpperCase();
     const accountNo = (params.get("acc") || CONFIG.accountNo).trim();
     const accountName = (params.get("name") || CONFIG.accountName).trim().toUpperCase();
     const pointCode = (params.get("p") || "NFC").trim();
 
+    // Ảnh QR dự phòng (không truyền amount để khách tự nhập số tiền)
     const qrUrl = new URL(
       `https://img.vietqr.io/image/${encodeURIComponent(bankId)}-${encodeURIComponent(accountNo)}-${encodeURIComponent(CONFIG.template)}.png`
     );
@@ -302,6 +293,27 @@
 
     const downloadBtn = document.getElementById("downloadBtn");
     downloadBtn.href = qrUrl.toString();
+
+    const vietqrMomoUrl = new URL("https://dl.vietqr.io/pay");
+    vietqrMomoUrl.searchParams.set("app", "momo");
+    vietqrMomoUrl.searchParams.set("ba", `${accountNo}@${bankId}`);
+
+    const openMomoBtn = document.getElementById("openMomoBtn");
+    openMomoBtn.href = momoReceiveUrl || vietqrMomoUrl.toString();
+
+    const appLinksContainer = document.getElementById("appLinks");
+    const options = [
+      ...(momoReceiveUrl ? [{ label: "Link nhận tiền MoMo (khuyên dùng)", href: momoReceiveUrl }] : []),
+      { label: "VietQR Deep Link → MoMo", href: vietqrMomoUrl.toString() }
+    ];
+    options.forEach((opt) => {
+      const a = document.createElement("a");
+      a.className = "btn";
+      a.textContent = opt.label;
+      a.href = opt.href;
+      a.rel = "noopener";
+      appLinksContainer.appendChild(a);
+    });
 
     const toast = document.getElementById("toast");
     let toastTimer;
@@ -321,31 +333,15 @@
       }
     });
 
-    const appLinksContainer = document.getElementById("appLinks");
-    APPS.forEach((app) => {
-      const a = document.createElement("a");
-      a.className = "btn";
-      a.textContent = app.name;
-      a.rel = "noopener";
-      const url = new URL("https://dl.vietqr.io/pay");
-      url.searchParams.set("app", app.id);
-      url.searchParams.set("ba", `${accountNo}@${bankId}`);
-      a.href = url.toString();
-      appLinksContainer.appendChild(a);
-    });
-
     const sheetBackdrop = document.getElementById("sheetBackdrop");
-    function openSheet() {
+    document.getElementById("openSheetBtn").addEventListener("click", () => {
       sheetBackdrop.classList.add("open");
       sheetBackdrop.setAttribute("aria-hidden", "false");
-    }
+    });
     function closeSheet() {
       sheetBackdrop.classList.remove("open");
       sheetBackdrop.setAttribute("aria-hidden", "true");
     }
-
-    document.getElementById("openPayBtn").addEventListener("click", openSheet);
-    document.getElementById("openSheetBtn").addEventListener("click", openSheet);
     document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
     sheetBackdrop.addEventListener("click", (e) => {
       if (e.target === sheetBackdrop) closeSheet();
