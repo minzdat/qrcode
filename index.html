@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Thanh toán MoMo & VietQR</title>
+  <title>Chuyển tiền MoMo</title>
   <style>
     :root {
       --bg: #f4f7fb;
@@ -35,7 +35,7 @@
       width: 100%;
       max-width: 420px;
       height: 100%;
-      max-height: 760px;
+      max-height: 740px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 20px;
@@ -68,9 +68,9 @@
       font-weight: 600;
       padding: 4px 9px;
       border-radius: 999px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      color: var(--muted);
+      background: #fdf2f8;
+      border: 1px solid #fbcfe8;
+      color: var(--momo);
     }
     .qr-panel {
       min-height: 0;
@@ -125,7 +125,6 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .row.copyable { cursor: pointer; }
     .actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -136,7 +135,7 @@
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      padding: 11px 10px;
+      padding: 12px 10px;
       border-radius: 11px;
       font-size: 13px;
       font-weight: 600;
@@ -146,71 +145,12 @@
       line-height: 1.2;
     }
     button:hover, a.btn:hover { background: var(--surface-soft); }
-    .primary {
-      grid-column: 1 / -1;
+    a.btn.primary {
       background: var(--momo);
       border-color: var(--momo);
       color: #fff;
     }
-    .primary:hover { background: var(--momo-hover); }
-    .status {
-      position: fixed;
-      left: 50%;
-      bottom: max(16px, env(safe-area-inset-bottom));
-      transform: translateX(-50%) translateY(16px);
-      opacity: 0;
-      pointer-events: none;
-      background: var(--text);
-      color: #fff;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 8px 14px;
-      border-radius: 999px;
-      transition: opacity 0.18s ease, transform 0.18s ease;
-      z-index: 30;
-    }
-    .status.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    .backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.35);
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 20;
-    }
-    .backdrop.open { display: flex; }
-    .sheet {
-      width: 100%;
-      max-width: 420px;
-      background: var(--surface);
-      border-radius: 18px 18px 0 0;
-      padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
-      border-top: 1px solid var(--border);
-    }
-    .sheet-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-      font-size: 14px;
-      font-weight: 700;
-    }
-    .sheet-list {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 8px;
-    }
-    .sheet-note {
-      margin-top: 10px;
-      font-size: 11px;
-      color: var(--muted);
-      text-align: center;
-    }
+    a.btn.primary:hover { background: var(--momo-hover); }
   </style>
 </head>
 <body>
@@ -218,134 +158,59 @@
     <main class="card">
       <header class="header">
         <div>
-          <h1 class="title">Thanh toán MoMo</h1>
-          <p class="subtitle">Tự nhập số tiền trên ứng dụng</p>
+          <h1 class="title">Chuyển tiền MoMo</h1>
+          <p class="subtitle">MoMo → MoMo · Tự nhập số tiền</p>
         </div>
         <span class="badge" id="pointBadge">NFC</span>
       </header>
 
       <section class="qr-panel">
-        <img id="qrImg" alt="Mã QR thanh toán" />
-        <div class="qr-caption">Quét mã hoặc lưu QR để quét trong thư viện</div>
+        <img id="qrImg" alt="Mã QR MoMo" />
+        <div class="qr-caption">Lưu QR để quét bằng camera MoMo nếu không tự mở app</div>
       </section>
 
       <section class="meta">
-        <div class="row"><span>Ngân hàng</span><strong id="bankText"></strong></div>
-        <div class="row copyable" id="accountRow" title="Chạm để sao chép STK">
-          <span>Số tài khoản</span>
-          <strong id="accountText"></strong>
-        </div>
-        <div class="row"><span>Chủ tài khoản</span><strong id="nameText"></strong></div>
+        <div class="row"><span>Người gửi</span><strong>MoMo</strong></div>
+        <div class="row"><span>Người nhận</span><strong id="receiverText">MoMo</strong></div>
+        <div class="row"><span>Số điện thoại / ID</span><strong id="phoneText"></strong></div>
       </section>
 
       <section class="actions">
-        <a class="btn primary" id="openMomoBtn" rel="noopener">Mở app chuyển tiền</a>
-        <a class="btn" id="downloadBtn" download="vietqr.png">Lưu QR</a>
-        <button id="openSheetBtn" type="button">Chọn app</button>
+        <a class="btn" id="saveQrBtn" download="momo-qr.png">Lưu QR</a>
+        <a class="btn primary" id="fastPayBtn" rel="noopener">Chuyển tiền nhanh</a>
       </section>
     </main>
   </div>
 
-  <div class="backdrop" id="sheetBackdrop" aria-hidden="true">
-    <div class="sheet" role="dialog" aria-label="Chọn ứng dụng thanh toán">
-      <div class="sheet-head">
-        <span>Tùy chọn mở MoMo</span>
-        <button id="closeSheetBtn" type="button" style="padding:5px 10px;font-size:12px;">Đóng</button>
-      </div>
-      <div class="sheet-list" id="appLinks"></div>
-      <div class="sheet-note">Nếu nút chính chưa nhảy thẳng vào màn chuyển tiền, hãy thử link dự phòng hoặc Lưu QR.</div>
-    </div>
-  </div>
-
-  <div class="status" id="toast"></div>
-
   <script>
-    // 1. Điền link nhận tiền MoMo của bạn (lấy từ app MoMo -> Nhận tiền / Chia sẻ link)
-    //    Nếu để trống, nút chính sẽ rơi về dl.vietqr.io/pay?app=momo
     const CONFIG = {
-      momoReceiveUrl: "https://me.momo.vn/AEI9TgsmiPtATQiQtbsQTn",           // VD: "https://me.momo.vn/09xxxxxxxx"
-      bankId: "MB",                 // Mã ngân hàng cho QR dự phòng: MB, VCB, TCB...
-      accountNo: "0123456789",      // STK hoặc SĐT nhận tiền
-      accountName: "NGUYEN VAN A",  // IN HOA, không dấu
-      template: "compact"
+      momoReceiveUrl: "https://me.momo.vn/AEI9TgsmiPtATQiQtbsQTn",
+      receiverName: "MoMo",
+      momoPhone: "",                // Tùy chọn: SĐT/ID hiển thị trên thẻ (nếu muốn)
+      qrImageUrl: ""                // Tùy chọn: dán URL ảnh QR MoMo tĩnh nếu có
     };
 
     const params = new URLSearchParams(location.search);
-    const momoReceiveUrl = (params.get("momo") || CONFIG.momoReceiveUrl).trim();
-    const bankId = (params.get("bank") || CONFIG.bankId).trim().toUpperCase();
-    const accountNo = (params.get("acc") || CONFIG.accountNo).trim();
-    const accountName = (params.get("name") || CONFIG.accountName).trim().toUpperCase();
+    const payUrl = (params.get("momo") || CONFIG.momoReceiveUrl).trim();
+    const receiverName = (params.get("name") || CONFIG.receiverName).trim();
+    const momoPhone = (params.get("phone") || CONFIG.momoPhone).trim();
     const pointCode = (params.get("p") || "NFC").trim();
 
-    // Ảnh QR dự phòng (không truyền amount để khách tự nhập số tiền)
-    const qrUrl = new URL(
-      `https://img.vietqr.io/image/${encodeURIComponent(bankId)}-${encodeURIComponent(accountNo)}-${encodeURIComponent(CONFIG.template)}.png`
-    );
-    if (accountName) qrUrl.searchParams.set("accountName", accountName);
-
     document.getElementById("pointBadge").textContent = pointCode;
-    document.getElementById("bankText").textContent = bankId;
-    document.getElementById("accountText").textContent = accountNo;
-    document.getElementById("nameText").textContent = accountName;
+    document.getElementById("receiverText").textContent = receiverName;
+    document.getElementById("phoneText").textContent = momoPhone || "Theo link MoMo";
+
+    const qrSrc = (params.get("qr") || CONFIG.qrImageUrl).trim()
+      || `https://api.qrserver.com/v1/create-qr-code/?size=512x512&margin=12&data=${encodeURIComponent(payUrl)}`;
 
     const qrImg = document.getElementById("qrImg");
-    qrImg.src = qrUrl.toString();
+    qrImg.src = qrSrc;
 
-    const downloadBtn = document.getElementById("downloadBtn");
-    downloadBtn.href = qrUrl.toString();
+    const saveQrBtn = document.getElementById("saveQrBtn");
+    saveQrBtn.href = qrSrc;
 
-    const vietqrMomoUrl = new URL("https://dl.vietqr.io/pay");
-    vietqrMomoUrl.searchParams.set("app", "momo");
-    vietqrMomoUrl.searchParams.set("ba", `${accountNo}@${bankId}`);
-
-    const openMomoBtn = document.getElementById("openMomoBtn");
-    openMomoBtn.href = momoReceiveUrl || vietqrMomoUrl.toString();
-
-    const appLinksContainer = document.getElementById("appLinks");
-    const options = [
-      ...(momoReceiveUrl ? [{ label: "Link nhận tiền MoMo (khuyên dùng)", href: momoReceiveUrl }] : []),
-      { label: "VietQR Deep Link → MoMo", href: vietqrMomoUrl.toString() }
-    ];
-    options.forEach((opt) => {
-      const a = document.createElement("a");
-      a.className = "btn";
-      a.textContent = opt.label;
-      a.href = opt.href;
-      a.rel = "noopener";
-      appLinksContainer.appendChild(a);
-    });
-
-    const toast = document.getElementById("toast");
-    let toastTimer;
-    function showToast(msg) {
-      toast.textContent = msg;
-      toast.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
-    }
-
-    document.getElementById("accountRow").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(accountNo);
-        showToast("Đã sao chép STK");
-      } catch {
-        showToast("Giữ tay vào STK để sao chép");
-      }
-    });
-
-    const sheetBackdrop = document.getElementById("sheetBackdrop");
-    document.getElementById("openSheetBtn").addEventListener("click", () => {
-      sheetBackdrop.classList.add("open");
-      sheetBackdrop.setAttribute("aria-hidden", "false");
-    });
-    function closeSheet() {
-      sheetBackdrop.classList.remove("open");
-      sheetBackdrop.setAttribute("aria-hidden", "true");
-    }
-    document.getElementById("closeSheetBtn").addEventListener("click", closeSheet);
-    sheetBackdrop.addEventListener("click", (e) => {
-      if (e.target === sheetBackdrop) closeSheet();
-    });
+    const fastPayBtn = document.getElementById("fastPayBtn");
+    fastPayBtn.href = payUrl;
   </script>
 </body>
 </html>
